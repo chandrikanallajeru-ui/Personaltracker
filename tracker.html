@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Life Progress Tracker</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: linear-gradient(135deg, #FCD34D, #FFB347, #F59E0B, #F5A5D1, #E9A6D3, #D4A5C9); min-height: 100vh; }
+    
+    .header { text-align: center; padding: 30px 20px 20px; color: white; }
+    .header h1 { font-size: 32px; font-weight: 600; margin-bottom: 8px; }
+    .header p { font-size: 14px; opacity: 0.9; }
+    
+    .container { max-width: 700px; margin: 0 auto; padding: 0 16px 40px; }
+    
+    .stats { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; margin-bottom: 30px; }
+    .stat { background: rgba(255,255,255,0.95); padding: 18px; border-radius: 14px; text-align: center; box-shadow: 0 4px 12px rgba(0,0,0,0.08); }
+    .stat-num { font-size: 32px; font-weight: 700; color: #F59E0B; }
+    .stat-text { font-size: 12px; color: #888; margin-top: 6px; text-transform: uppercase; letter-spacing: 0.5px; }
+    
+    .categories { margin-bottom: 24px; }
+    .cat { background: rgba(255,255,255,0.95); border-radius: 14px; overflow: hidden; margin-bottom: 10px; box-shadow: 0 4px 12px rgba(0,0,0,0.08); }
+    .cat-header { padding: 16px; cursor: pointer; display: flex; align-items: center; gap: 12px; user-select: none; transition: background 0.2s; }
+    .cat-header:active { background: rgba(0,0,0,0.02); }
+    .cat-icon { font-size: 24px; width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; background: rgba(245,158,11,0.2); border-radius: 10px; }
+    .cat-title { font-size: 15px; font-weight: 600; color: #2c2c2a; flex: 1; }
+    .cat-stats { font-size: 12px; color: #888; }
+    .cat-arrow { color: #bbb; transition: transform 0.3s; font-size: 18px; }
+    .cat-arrow.open { transform: rotate(180deg); }
+    
+    .cat-body { max-height: 0; overflow: hidden; transition: max-height 0.3s ease; }
+    .cat-body.open { max-height: 2000px; }
+    .cat-content { padding: 0 16px 16px; }
+    
+    .item { display: flex; gap: 12px; padding: 12px; background: rgba(250,248,245,0.8); border-radius: 8px; margin-bottom: 8px; align-items: center; }
+    .item input { width: 18px; height: 18px; cursor: pointer; accent-color: #F59E0B; flex-shrink: 0; }
+    .item-text { font-size: 14px; color: #2c2c2a; flex: 1; }
+    .item-text.done { text-decoration: line-through; color: #999; }
+    .item-del { background: none; border: none; color: #ccc; cursor: pointer; font-size: 18px; padding: 4px; }
+    .item-del:hover { color: #e24b4a; }
+    
+    .add-form { display: flex; gap: 8px; margin-top: 12px; }
+    .add-form input { flex: 1; padding: 10px 12px; border: 1px solid #e0e0e0; border-radius: 8px; font-size: 13px; background: white; }
+    .add-form button { padding: 10px 14px; background: #f5f5f5; border: 1px solid #e0e0e0; border-radius: 8px; cursor: pointer; font-weight: 500; font-size: 13px; }
+    
+    .section { background: rgba(255,255,255,0.95); border-radius: 14px; padding: 16px; margin-bottom: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.08); }
+    .section h2 { font-size: 15px; font-weight: 600; color: #2c2c2a; margin-bottom: 12px; }
+    
+    .real-item { background: rgba(250,248,245,0.8); padding: 12px; border-radius: 8px; margin-bottom: 8px; position: relative; padding-right: 32px; }
+    .real-date { font-size: 11px; color: #888; margin-bottom: 4px; }
+    .real-text { font-size: 13px; color: #2c2c2a; line-height: 1.5; }
+    .real-del { position: absolute; top: 8px; right: 8px; background: none; border: none; color: #ccc; cursor: pointer; font-size: 18px; }
+    .real-del:hover { color: #e24b4a; }
+    
+    textarea { width: 100%; padding: 10px 12px; border: 1px solid #e0e0e0; border-radius: 8px; font-family: inherit; font-size: 13px; resize: vertical; min-height: 80px; margin-bottom: 8px; }
+    
+    .buttons { display: flex; flex-direction: column; gap: 8px; }
+    button { padding: 10px 14px; background: #f5f5f5; border: 1px solid #e0e0e0; border-radius: 8px; cursor: pointer; font-weight: 500; font-size: 13px; }
+    button:hover { background: #efefef; }
+    
+    input[type="file"] { display: none; }
+    
+    .load-screen { position: fixed; inset: 0; background: linear-gradient(135deg, #FCD34D, #FFB347, #F59E0B, #F5A5D1, #E9A6D3); display: flex; align-items: center; justify-content: center; z-index: 1000; }
+    .load-content { text-align: center; color: white; }
+    .load-content h2 { margin-bottom: 20px; }
+    .load-btns { display: flex; flex-direction: column; gap: 12px; margin-top: 20px; }
+    .load-btns button { background: rgba(255,255,255,0.9); color: #2c2c2a; padding: 12px 24px; border: none; border-radius: 8px; font-weight: 600; }
+  </style>
+</head>
+<body>
+
+<div id="loadScreen" class="load-screen">
+  <div class="load-content">
+    <h2>📊 Life Progress Tracker</h2>
+    <p>Load your tracker data</p>
+    <div class="load-btns">
+      <button onclick="loadDefault()">🆕 Start fresh</button>
+      <button onclick="document.getElementById('uploadFile').click()">📂 Load backup</button>
+      <input type="file" id="uploadFile" accept=".json" onchange="loadFromFile(event)">
+    </div>
+  </div>
+</div>
+
+<div id="app" style="display: none;">
+  <div class="header">
+    <h1>Life Progress</h1>
+    <p>Track growth across all areas • Auto-saves</p>
+  </div>
+  
+  <div class="container">
+    <div class="stats">
+      <div class="stat">
+        <div class="stat-num" id="catCount">0</div>
+        <div class="stat-text">Areas</div>
+      </div>
+      <div class="stat">
+        <div class="stat-num" id="doneCount">0</div>
+        <div class="stat-text">Completed</div>
+      </div>
+      <div class="stat">
+        <div class="stat-num" id="totalCount">0</div>
+        <div class="stat-text">Total</div>
+      </div>
+    </div>
+    
+    <div class="categories" id="cats"></div>
+    
+    <div class="section">
+      <h2>+ Add life area</h2>
+      <div class="add-form">
+        <input type="text" id="newCat" placeholder="New category...">
+        <button onclick="addCat()">Add</button>
+      </div>
+    </div>
+    
+    <div class="section">
+      <h2>📝 Weekly realizations</h2>
+      <div id="realsList"></div>
+      <textarea id="newReal" placeholder="Log your insights and realizations..."></textarea>
+      <button onclick="addReal()" style="width: 100%;">Add realization</button>
+    </div>
+    
+    <div class="section">
+      <h2>☁️ Data management</h2>
+      <div class="buttons">
+        <button onclick="exportData()">📥 Export backup</button>
+        <button onclick="document.getElementById('importFile').click()">📤 Import backup</button>
+        <input type="file" id="importFile" accept=".json" onchange="importData(event)">
+      </div>
+      <p style="font-size: 12px; color: #888; margin-top: 10px;">Data auto-saves in your browser. Export to backup across devices.</p>
+    </div>
+  </div>
+</div>
+
+<script>
+const STORAGE_KEY = 'lifeTrackerData';
+
+let state = {
+  categories: {
+    'Mental awareness': ['Track triggers', 'Meditate', 'Journal'],
+    'Finance': ['Learn stocks', 'Budget review', 'Real estate research'],
+    'Career': ['Skill building', 'Networking', 'Job search'],
+    'Side hustle': ['Project work', 'Client contact'],
+    'Content': ['Create content', 'Post', 'Engage'],
+    'Looks': ['Skincare', 'Exercise', 'Grooming'],
+    'Body': ['Strength train', 'Cardio', 'Progress photos'],
+    'Diet': ['Meal plan', 'Water intake', 'Nutrition'],
+    'Social': ['Meet friends', 'Quality time'],
+    'Communication': ['Practice speaking', 'Listen actively'],
+    'Creativity': ['Create', 'Learn', 'Experiment'],
+    'Reading': ['Read books', 'Take notes', 'Review']
+  },
+  done: {},
+  realizations: []
+};
+
+function initDone() {
+  Object.keys(state.categories).forEach(cat => {
+    state.done[cat] = state.categories[cat].map(() => false);
+  });
+}
+
+function render() {
+  let html = '';
+  Object.keys(state.categories).forEach(cat => {
+    const items = state.categories[cat];
+    const doneCount = items.filter((_, i) => state.done[cat] && state.done[cat][i]).length;
+    const pct = items.length ? Math.round(doneCount * 100 / items.length) : 0;
+    const safeId = cat.replace(/[^a-z0-9]/gi, '');
+    
+    html += '<div class="cat"><div class="cat-header" onclick="toggleCat(\'' + safeId + '\')">';
+    html += '<div class="cat-icon">📌</div>';
+    html += '<div><div class="cat-title">' + cat + '</div><div class="cat-stats">' + doneCount + '/' + items.length + ' • ' + pct + '%</div></div>';
+    html += '<div class="cat-arrow" id="arrow' + safeId + '">▼</div>';
+    html += '</div><div class="cat-body" id="body' + safeId + '">';
+    html += '<div class="cat-content">';
+    items.forEach((item, i) => {
+      const isDone = state.done[cat] && state.done[cat][i];
+      html += '<div class="item"><input type="checkbox" ' + (isDone ? 'checked' : '') + ' onchange="toggle(\'' + cat + '\', ' + i + ')">';
+      html += '<div class="item-text ' + (isDone ? 'done' : '') + '">' + item + '</div>';
+      html += '<button class="item-del" onclick="delItem(\'' + cat + '\', ' + i + ')">×</button></div>';
+    });
+    html += '<div class="add-form"><input type="text" id="inp' + safeId + '" placeholder="Add..."><button onclick="addItem(\'' + cat + '\')">Add</button></div>';
+    html += '</div></div></div>';
+  });
+  document.getElementById('cats').innerHTML = html;
+  
+  let realHtml = '';
+  state.realizations.forEach((r, i) => {
+    realHtml += '<div class="real-item"><div class="real-date">' + new Date(r.date).toLocaleDateString('en-US', {month: 'short', day: 'numeric'}) + '</div>';
+    realHtml += '<div class="real-text">' + r.text + '</div><button class="real-del" onclick="delReal(' + i + ')">×</button></div>';
+  });
+  document.getElementById('realsList').innerHTML = realHtml || '<p style="color: #999; font-size: 13px;">No realizations yet.</p>';
+  
+  let total = 0, done = 0;
+  Object.keys(state.categories).forEach(cat => {
+    state.categories[cat].forEach((_, i) => {
+      total++;
+      if (state.done[cat] && state.done[cat][i]) done++;
+    });
+  });
+  document.getElementById('catCount').textContent = Object.keys(state.categories).length;
+  document.getElementById('doneCount').textContent = done;
+  document.getElementById('totalCount').textContent = total;
+  
+  saveToLocal();
+}
+
+function toggleCat(id) {
+  const body = document.getElementById('body' + id);
+  const arrow = document.getElementById('arrow' + id);
+  body.classList.toggle('open');
+  arrow.classList.toggle('open');
+}
+
+function toggle(cat, i) {
+  state.done[cat][i] = !state.done[cat][i];
+  render();
+}
+
+function delItem(cat, i) {
+  state.categories[cat].splice(i, 1);
+  state.done[cat].splice(i, 1);
+  render();
+}
+
+function addItem(cat) {
+  const safeId = cat.replace(/[^a-z0-9]/gi, '');
+  const inp = document.getElementById('inp' + safeId);
+  if (inp.value.trim()) {
+    state.categories[cat].push(inp.value);
+    state.done[cat].push(false);
+    inp.value = '';
+    render();
+  }
+}
+
+function addCat() {
+  const inp = document.getElementById('newCat');
+  if (inp.value.trim() && !state.categories[inp.value]) {
+    state.categories[inp.value] = [];
+    state.done[inp.value] = [];
+    inp.value = '';
+    render();
+  }
+}
+
+function addReal() {
+  const inp = document.getElementById('newReal');
+  if (inp.value.trim()) {
+    state.realizations.unshift({text: inp.value, date: new Date().toISOString().split('T')[0]});
+    inp.value = '';
+    render();
+  }
+}
+
+function delReal(i) {
+  state.realizations.splice(i, 1);
+  render();
+}
+
+function exportData() {
+  const json = JSON.stringify(state, null, 2);
+  const blob = new Blob([json], {type: 'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'tracker-' + new Date().toISOString().split('T')[0] + '.json';
+  a.click();
+  alert('✅ Exported! File saved.');
+}
+
+function importData(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    try {
+      const imported = JSON.parse(e.target.result);
+      if (confirm('Merge with current data?\n\n✓ Yes (merge)\n✗ No (replace all)')) {
+        Object.keys(imported.categories).forEach(cat => {
+          if (!state.categories[cat]) {
+            state.categories[cat] = imported.categories[cat];
+            state.done[cat] = imported.done[cat] || [];
+          }
+        });
+        state.realizations = state.realizations.concat(imported.realizations || []);
+      } else if (confirm('Replace all data? (cannot undo)')) {
+        state = imported;
+        initDone();
+      }
+      render();
+      alert('✅ Done!');
+    } catch(e) {
+      alert('❌ Error: Invalid file');
+    }
+  };
+  reader.readAsText(file);
+}
+
+function saveToLocal() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+}
+
+function loadDefault() {
+  initDone();
+  document.getElementById('loadScreen').style.display = 'none';
+  document.getElementById('app').style.display = 'block';
+  render();
+}
+
+function loadFromFile(event) {
+  const file = event.target.files[0];
+  if (!file) {
+    loadDefault();
+    return;
+  }
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    try {
+      state = JSON.parse(e.target.result);
+      initDone();
+      document.getElementById('loadScreen').style.display = 'none';
+      document.getElementById('app').style.display = 'block';
+      render();
+    } catch {
+      alert('Invalid file');
+      loadDefault();
+    }
+  };
+  reader.readAsText(file);
+}
+
+window.addEventListener('load', () => {
+  const saved = localStorage.getItem(STORAGE_KEY);
+  if (saved) {
+    try {
+      state = JSON.parse(saved);
+      initDone();
+      document.getElementById('loadScreen').style.display = 'none';
+      document.getElementById('app').style.display = 'block';
+      render();
+    } catch {
+      loadDefault();
+    }
+  }
+});
+</script>
+
+</body>
+</html>
